@@ -13,8 +13,8 @@ Source: https://github.com/TekiDeki/Password-Strength
 - Estimates crack resistance (zxcvbn-style scoring)
 - Shows suggestions to improve weak passwords
 - Dark / light theme toggle
-- Works offline — everything runs in your browser
-- No upload, no server, no tracking — your password never leaves your device
+- Works offline - everything runs in your browser
+- No upload, no server, no tracking - your password never leaves your device
 
 ## Usage
 
