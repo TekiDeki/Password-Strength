@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Password Strength Checker - TekiDeki</title>
+<meta name="description" content="Check password strength locally. Single file, offline, no upload.">
+<meta name="color-scheme" content="dark light">
+<style>
+  :root { --bg: #0b0f19; --fg: #e5e7eb; --muted: #94a3b8; --accent: #38bdf8; --card: #111827; --border: #1f2937; --ok: #22c55e; --warn: #f59e0b; --err: #f87171; --input: #1f2937; }
+  .light { --bg: #f8fafc; --fg: #0f172a; --muted: #475569; --accent: #0ea5e9; --card: #ffffff; --border: #cbd5e1; --ok: #15803d; --warn: #d97706; --err: #dc2626; --input: #ffffff; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--fg); font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; min-height: 100vh; }
+  body { line-height: 1.5; }
+  a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+  header { padding: 1.5rem 1rem; border-bottom: 1px solid var(--border); background: var(--card); position: sticky; top: 0; z-index: 10; }
+  .header-inner { max-width: 900px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 1.125rem; letter-spacing: -0.01em; }
+  .subtitle { color: var(--muted); font-size: 0.875rem; margin-top: 0.125rem; }
+  .controls { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; flex-wrap: wrap; }
+  .theme-toggle { background: none; border: 1px solid var(--border); color: var(--fg); padding: 0.4rem 0.6rem; border-radius: 0.5rem; cursor: pointer; font-size: 0.875rem; }
+  .theme-toggle:hover { background: var(--border); }
+  main { max-width: 900px; margin: 0 auto; padding: 1.5rem 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start; }
+  @media (max-width: 700px) { main { grid-template-columns: 1fr; } }
+  input[type="password"] { width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 1rem; background: var(--input); color: var(--fg); border: 1px solid var(--border); border-radius: 0.625rem; padding: 0.75rem 1rem; outline: none; }
+  input[type="password"]:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(56,189,248,0.2); }
+  .form-group { margin-bottom: 1rem; }
+  .form-group label { display: block; font-size: 0.875rem; color: var(--muted); margin-bottom: 0.375rem; font-weight: 500; }
+  .strength-meter { height: 8px; border-radius: 4px; background: var(--border); margin-top: 0.75rem; overflow: hidden; }
+  .strength-fill { height: 100%; width: 0%; transition: width 0.2s, background-color 0.2s; }
+  .score { font-size: 2rem; font-weight: 700; margin: 0.5rem 0; }
+  .score.weak { color: var(--err); }
+  .score.fair { color: var(--warn); }
+  .score.strong { color: var(--ok); }
+  .checks { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; margin-top: 1rem; }
+  .check { background: var(--card); border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.625rem 0.875rem; font-size: 0.875rem; display: flex; align-items: center; gap: 0.5rem; }
+  .check.pass { border-left: 3px solid var(--ok); }
+  .check.fail { border-left: 3px solid var(--err); }
+  .check-icon { font-size: 1.125rem; }
+  .suggestions { grid-column: 1 / -1; background: var(--card); border: 1px solid var(--border); border-radius: 0.625rem; padding: 1rem; margin-top: 1rem; }
+  .suggestions h3 { margin: 0 0 0.75rem 0; font-size: 0.875rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .suggestions ul { margin: 0; padding-left: 1.25rem; color: var(--fg); font-size: 0.875rem; }
+  .suggestions li { margin-bottom: 0.375rem; }
+  .btn-row { grid-column: 1 / -1; display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 1rem; }
+  button { background: var(--accent); color: #000; border: none; padding: 0.625rem 1rem; border-radius: 0.625rem; font-weight: 600; cursor: pointer; font-size: 0.9375rem; }
+  button:hover { opacity: 0.9; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  button.secondary { background: var(--border); color: var(--fg); }
+  .reveal { margin-left: auto; background: none; border: 1px solid var(--border); color: var(--fg); padding: 0.4rem 0.6rem; border-radius: 0.5rem; cursor: pointer; font-size: 0.875rem; }
+  .reveal:hover { background: var(--border); }
+  footer { grid-column: 1 / -1; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.75rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+  .hint { font-size: 0.8125rem; color: var(--muted); margin-top: 0.25rem; grid-column: 1 / -1; }
+  .privacy { font-size: 0.75rem; color: var(--muted); margin-top: 0.5rem; grid-column: 1 / -1; }
+</style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div>
+        <h1>Password Strength Checker</h1>
+        <div class="subtitle">Check password strength locally - nothing leaves your device.</div>
+      </div>
+      <div class="controls">
+        <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">&#9728;</button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="password" placeholder="Type a password to test...">
+        <button class="reveal" id="revealBtn">Show</button>
+      </div>
+      <div class="strength-meter"><div class="strength-fill" id="strengthFill"></div></div>
+      <div class="score" id="score">-</div>
+      <div class="checks">
+        <div class="check fail" id="checkLen"><span class="check-icon">&#10007;</span><span>At least 8 characters</span></div>
+        <div class="check fail" id="checkUpper"><span class="check-icon">&#10007;</span><span>Uppercase letter</span></div>
+        <div class="check fail" id="checkLower"><span class="check-icon">&#10007;</span><span>Lowercase letter</span></div>
+        <div class="check fail" id="checkDigit"><span class="check-icon">&#10007;</span><span>Digit</span></div>
+        <div class="check fail" id="checkSymbol"><span class="check-icon">&#10007;</span><span>Symbol</span></div>
+      </div>
+      <div class="suggestions">
+        <h3>Suggestions</h3>
+        <ul id="suggestions"></ul>
+      </div>
+      <div class="privacy">Your password is checked locally in your browser. It is never sent anywhere.</div>
+    </div>
+    <div>
+      <div class="btn-row">
+        <button id="copyBtn">Copy</button>
+        <button class="secondary" id="clearBtn">Clear</button>
+      </div>
+    </div>
+  </main>
+  <footer>
+    <div>TekiDeki - small, fast web tools. Privacy first.</div>
+    <div style="margin-left:auto;">
+      <a href="https://paypal.me/TekiDeki" target="_blank" rel="noopener">Sponsor</a>
+    </div>
+  </footer>
+
+<script>
+(function() {
+  'use strict';
+
+  var password = document.getElementById('password');
+  var revealBtn = document.getElementById('revealBtn');
+  var strengthFill = document.getElementById('strengthFill');
+  var scoreEl = document.getElementById('score');
+  var checks = {
+    len: document.getElementById('checkLen'),
+    upper: document.getElementById('checkUpper'),
+    lower: document.getElementById('checkLower'),
+    digit: document.getElementById('checkDigit'),
+    symbol: document.getElementById('checkSymbol')
+  };
+  var suggestionsEl = document.getElementById('suggestions');
+
+  function scorePassword(pw) {
+    var score = 0;
+    var checksResult = {
+      len: pw.length >= 8,
+      upper: /[A-Z]/.test(pw),
+      lower: /[a-z]/.test(pw),
+      digit: /\d/.test(pw),
+      symbol: /[^A-Za-z0-9]/.test(pw)
+    };
+    Object.values(checksResult).forEach(function(p) { if (p) score++; });
+    return { score: score, checks: checksResult };
+  }
+
+  function getSuggestions(pw, checksResult) {
+    var sugg = [];
+    if (!checksResult.len) sugg.push('Make it at least 8 characters long');
+    if (!checksResult.upper) sugg.push('Add an uppercase letter (A-Z)');
+    if (!checksResult.lower) sugg.push('Add a lowercase letter (a-z)');
+    if (!checksResult.digit) sugg.push('Add a digit (0-9)');
+    if (!checksResult.symbol) sugg.push('Add a symbol (e.g. ! @ # $)');
+    if (pw.length >= 12 && Object.values(checksResult).every(function(v){return v;})) sugg.push('Great password!');
+    return sugg;
+  }
+
+  function update() {
+    var pw = password.value;
+    var result = scorePassword(pw);
+    var pct = (result.score / 5) * 100;
+    strengthFill.style.width = pct + '%';
+    strengthFill.className = 'strength-fill ' + (result.score <= 2 ? 'weak-bg' : result.score <= 3 ? 'fair-bg' : 'strong-bg');
+    var label = result.score <= 1 ? 'Weak' : result.score <= 3 ? 'Fair' : 'Strong';
+    scoreEl.textContent = label;
+    scoreEl.className = 'score ' + (result.score <= 1 ? 'weak' : result.score <= 3 ? 'fair' : 'strong');
+
+    Object.keys(checks).forEach(function(key) {
+      var el = checks[key];
+      if (result.checks[key]) {
+        el.className = 'check pass';
+        el.querySelector('.check-icon').textContent = '&#10003;';
+      } else {
+        el.className = 'check fail';
+        el.querySelector('.check-icon').textContent = '&#10007;';
+      }
+    });
+
+    suggestionsEl.innerHTML = '';
+    var sugg = getSuggestions(pw, result.checks);
+    sugg.forEach(function(s) {
+      var li = document.createElement('li');
+      li.textContent = s;
+      suggestionsEl.appendChild(li);
+    });
+  }
+
+  function copy() {
+    var text = password.value;
+    if (!text) return;
+    navigator.clipboard.writeText(text).then(function() {
+      var btn = document.getElementById('copyBtn');
+      var old = btn.textContent;
+      btn.textContent = 'Copied!';
+      setTimeout(function() { btn.textContent = old; }, 1200);
+    });
+  }
+
+  function clear() {
+    password.value = '';
+    update();
+  }
+
+  password.addEventListener('input', update);
+  revealBtn.addEventListener('click', function() {
+    var type = password.type === 'password' ? 'text' : 'password';
+    password.type = type;
+    revealBtn.textContent = type === 'password' ? 'Show' : 'Hide';
+  });
+  document.getElementById('copyBtn').addEventListener('click', copy);
+  document.getElementById('clearBtn').addEventListener('click', clear);
+  document.getElementById('themeToggle').addEventListener('click', function() {
+    document.documentElement.classList.toggle('light');
+  });
+
+  update();
+})();
+</script>
+<style>
+  .strength-fill.weak-bg { background-color: var(--err); }
+  .strength-fill.fair-bg { background-color: var(--warn); }
+  .strength-fill.strong-bg { background-color: var(--ok); }
+</style>
+</body>
+</html>
